@@ -25,6 +25,13 @@
         </div>
 
         <!-- Estado -->
+        <div class="pf-alert bad" *ngIf="rechazados.length">
+          <ion-icon name="warning-outline"></ion-icon>
+          <span>
+            <b>Administración rechazó {{ rechazados.length === 1 ? 'un documento' : rechazados.length + ' documentos' }}. Corríjalos y vuelva a cargarlos</b>
+            <ng-container *ngFor="let r of rechazados">{{ r.titulo }}: {{ r.motivo }}. </ng-container>
+          </span>
+        </div>
         <div class="pf-alert bad" *ngIf="vencimientos.length">
           <ion-icon name="warning-outline"></ion-icon>
           <span>
@@ -143,8 +150,9 @@
           <div class="ev-card" style="margin-top: 10px">
             <div class="ev-top">
               <span class="ev-lbl"><ion-icon name="document-outline"></ion-icon> {{ d.n }} · {{ d.titulo }}</span>
-              <span class="tag" [class.ok]="nuevos[d.tipo].length || vigentes(d.tipo).length" [class.req]="!nuevos[d.tipo].length && !vigentes(d.tipo).length">
-                {{ nuevos[d.tipo].length ? (nuevos[d.tipo].length + ' nuevo(s)') : (vigentes(d.tipo).length ? 'Cargado' : 'Obligatorio') }}</span>
+              <span class="tag" [class.ok]="nuevos[d.tipo].length || (vigentes(d.tipo).length && revDe(d.tipo).estado !== 'rechazado')"
+                [class.req]="!nuevos[d.tipo].length && (!vigentes(d.tipo).length || revDe(d.tipo).estado === 'rechazado')">
+                {{ nuevos[d.tipo].length ? (nuevos[d.tipo].length + ' nuevo(s)') : (!vigentes(d.tipo).length ? 'Obligatorio' : (revDe(d.tipo).estado === 'aprobado' ? 'Aprobado' : revDe(d.tipo).estado === 'rechazado' ? 'Rechazado' : 'En revisión')) }}</span>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap">
               <button type="button" class="ev-btn" (click)="elegir(d.tipo, true)"><ion-icon name="camera-outline"></ion-icon> Tomar foto</button>
@@ -157,7 +165,9 @@
                 <button type="button" class="del" (click)="quitar(d.tipo, a.id)"><ion-icon name="close-outline"></ion-icon></button>
               </div>
             </div>
-            <p class="hint" *ngIf="!nuevos[d.tipo].length && vigentes(d.tipo).length">
+            <p class="pf-err" *ngIf="!nuevos[d.tipo].length && vigentes(d.tipo).length && revDe(d.tipo).estado === 'rechazado'">
+              Rechazado: {{ revDe(d.tipo).motivo }}. Suba un archivo nuevo para reemplazarlo.</p>
+            <p class="hint" *ngIf="!nuevos[d.tipo].length && vigentes(d.tipo).length && revDe(d.tipo).estado !== 'rechazado'">
               <ion-icon name="checkmark-outline"></ion-icon> Ya tiene {{ vigentes(d.tipo).length }} archivo(s) guardado(s). Suba uno nuevo solo si lo está renovando.</p>
             <p class="pf-err" *ngIf="errores['arch_' + d.tipo]">{{ errores['arch_' + d.tipo] }}</p>
           </div>

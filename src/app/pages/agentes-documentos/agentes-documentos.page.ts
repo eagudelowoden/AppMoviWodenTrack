@@ -39,6 +39,8 @@ export class AgentesDocumentosPage implements OnInit, OnDestroy {
   perfil: any = null;
   /** Archivos ya guardados en el servidor (vigentes). */
   archivos: any[] = [];
+  /** Verificación de administración por documento (pendiente | aprobado | rechazado, con motivo). */
+  revisiones: any[] = [];
   placaPreop = '';
   hoy = '';
   errores: Record<string, string> = {};
@@ -50,11 +52,11 @@ export class AgentesDocumentosPage implements OnInit, OnDestroy {
   };
   nuevos: Record<string, Adjunto[]> = { licencia: [], tarjeta_propiedad: [], soat: [], tecnomecanica: [] };
 
-  readonly docs: { tipo: Tipo; n: number; titulo: string }[] = [
-    { tipo: 'licencia', n: 9, titulo: 'Licencia de conducción vigente, por ambas caras' },
-    { tipo: 'tarjeta_propiedad', n: 17, titulo: 'Licencia de tránsito vigente, por ambas caras' },
-    { tipo: 'soat', n: 19, titulo: 'SOAT vigente del vehículo' },
-    { tipo: 'tecnomecanica', n: 21, titulo: 'Certificado vigente de la revisión técnico-mecánica' },
+  readonly docs: { tipo: Tipo; n: number; titulo: string; etiqueta: string }[] = [
+    { tipo: 'licencia', n: 9, titulo: 'Licencia de conducción vigente, por ambas caras', etiqueta: 'Licencia de conducción' },
+    { tipo: 'tarjeta_propiedad', n: 17, titulo: 'Licencia de tránsito vigente, por ambas caras', etiqueta: 'Licencia de tránsito' },
+    { tipo: 'soat', n: 19, titulo: 'SOAT vigente del vehículo', etiqueta: 'SOAT' },
+    { tipo: 'tecnomecanica', n: 21, titulo: 'Certificado vigente de la revisión técnico-mecánica', etiqueta: 'Revisión técnico-mecánica' },
   ];
 
   constructor(
@@ -84,6 +86,7 @@ export class AgentesDocumentosPage implements OnInit, OnDestroy {
       const d = await this.api.getDocsAgente();
       this.identidad = d.identidad;
       this.archivos = d.archivos;
+      this.revisiones = d.revisiones || [];
       this.hoy = d.hoy;
       this.placaPreop = d.placaPreop || '';
       this.perfil = d.perfil;
@@ -139,6 +142,11 @@ export class AgentesDocumentosPage implements OnInit, OnDestroy {
 
   // ── Archivos ──────────────────────────────────────────────────────────────
   vigentes(tipo: Tipo): any[] { return this.archivos.filter((a) => a.tipo === tipo); }
+
+  revDe(tipo: Tipo): { estado: string; motivo?: string } { return this.revisiones.find((r) => r.tipo === tipo) || { estado: 'pendiente' }; }
+  get rechazados(): { titulo: string; motivo: string }[] {
+    return this.docs.filter((d) => this.revDe(d.tipo).estado === 'rechazado').map((d) => ({ titulo: d.etiqueta, motivo: this.revDe(d.tipo).motivo || '' }));
+  }
 
   private comprimir(file: File): Promise<Blob | null> {
     return new Promise((res) => {
@@ -233,6 +241,7 @@ export class AgentesDocumentosPage implements OnInit, OnDestroy {
       for (const d of this.docs) if (this.nuevos[d.tipo].length) archivos[d.tipo] = this.nuevos[d.tipo].map((a) => ({ blob: a.blob, nombre: a.nombre }));
       const r = await this.api.guardarDocsAgente(payload, archivos);
       this.archivos = r.archivos;
+      this.revisiones = r.revisiones || [];
       this.perfil = r.perfil;
       this.liberar();
       this.guardado = true;
